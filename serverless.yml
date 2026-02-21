@@ -1,0 +1,51 @@
+service: daen-api
+frameworkVersion: '4'
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: us-east-1
+  stage: ${opt:stage, 'prod'}
+  memorySize: 256
+  timeout: 10
+  httpApi:
+    throttling:
+      maxRequestsPerSecond: 10
+      maxConcurrentRequests: 5
+  environment:
+    FRONTEND_URL: https://daenlab.com
+    SES_FROM_EMAIL: noreply@daenlab.com
+    SES_TO_EMAIL: daenlab@hotmail.com
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action: [ses:SendEmail]
+          Resource: "arn:aws:ses:us-east-1:*:identity/daenlab.com"
+
+plugins:
+  - serverless-offline
+
+functions:
+  api:
+    handler: dist/lambda.handler
+    events:
+      - httpApi:
+          path: /{proxy+}
+          method: any
+
+custom:
+  serverless-offline:
+    httpPort: 3001
+
+package:
+  patterns:
+    - '!src/**'
+    - '!test/**'
+    - '!*.md'
+    - '!.env*'
+    - '!tsconfig*.json'
+    - '!nest-cli.json'
+    - '!eslint.config.mjs'
+    - 'dist/**'
+    - 'node_modules/**'
