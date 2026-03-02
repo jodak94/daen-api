@@ -2,7 +2,13 @@
   "$schema": "https://json.schemastore.org/nest-cli",
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
+  "entryFile": "main",
   "compilerOptions": {
-    "deleteOutDir": true
+    "assets": [],
+    "watchAssets": false,
+    "additionalEntryPoints": [
+      "src/email-sender.ts",
+      "src/lambda.ts"
+    ]
   }
 }

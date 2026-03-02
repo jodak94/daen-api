@@ -36,3 +36,6 @@ yarn.lock
 
 # Optional: cobertura de tests
 coverage/
+
+# Serverless Framework
+.serverless/

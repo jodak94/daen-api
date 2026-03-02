@@ -1,5 +1,6 @@
 service: daen-api
-frameworkVersion: '4'
+frameworkVersion: '3'
+useDotenv: true
 
 provider:
   name: aws
@@ -13,15 +14,21 @@ provider:
       maxRequestsPerSecond: 10
       maxConcurrentRequests: 5
   environment:
-    FRONTEND_URL: https://daenlab.com
-    SES_FROM_EMAIL: noreply@daenlab.com
-    SES_TO_EMAIL: daenlab@hotmail.com
+    FRONTEND_URL: ${env:FRONTEND_URL}
+    SES_FROM_EMAIL: ${env:SES_FROM_EMAIL}
+    SES_TO_EMAIL: ${env:SES_TO_EMAIL}
   iam:
     role:
       statements:
         - Effect: Allow
+          Action: [sqs:SendMessage]
+          Resource: !GetAtt ContactQueue.Arn
+        - Effect: Allow
           Action: [ses:SendEmail]
-          Resource: "arn:aws:ses:us-east-1:*:identity/daenlab.com"
+          Resource: 
+            - "arn:aws:ses:us-east-2:605863224292:identity/daen.com.py"
+            - "arn:aws:ses:us-east-2:605863224292:identity/contacto@daen.com.py"
+            - "arn:aws:ses:us-east-2:605863224292:identity/daenlab@hotmail.com"
 
 plugins:
   - serverless-offline
@@ -29,10 +36,39 @@ plugins:
 functions:
   api:
     handler: dist/lambda.handler
+    environment:
+      CONTACT_QUEUE_URL: !Ref ContactQueue
     events:
       - httpApi:
           path: /{proxy+}
           method: any
+
+  emailSender:
+    handler: dist/email-sender.handler
+    memorySize: 128
+    timeout: 30
+    events:
+      - sqs:
+          arn: !GetAtt ContactQueue.Arn
+          batchSize: 1
+
+resources:
+  Resources:
+    ContactQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: ${self:service}-contact-${self:provider.stage}
+        MessageRetentionPeriod: 86400
+        VisibilityTimeout: 30
+        RedrivePolicy:
+          deadLetterTargetArn: !GetAtt ContactDLQ.Arn
+          maxReceiveCount: 3
+
+    ContactDLQ:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: ${self:service}-contact-dlq-${self:provider.stage}
+        MessageRetentionPeriod: 604800
 
 custom:
   serverless-offline:

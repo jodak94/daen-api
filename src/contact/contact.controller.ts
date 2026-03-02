@@ -8,9 +8,9 @@ export class ContactController {
   constructor(private readonly contactService: ContactService) {}
 
   @Post()
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.ACCEPTED)
   async send(@Body() dto: ContactDto) {
     await this.contactService.sendContactEmail(dto);
-    return { message: 'Mensaje enviado correctamente.' };
+    return { message: 'Mensaje recibido. Te contactaremos pronto.' };
   }
 }
